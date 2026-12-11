@@ -41,6 +41,7 @@
     <li><code>defs#workRef</code>, replaced by <code>defs#ref</code>.</li>
   </ul>
   <p class="narrow">Every change is in the <a href="https://github.com/geocontrol/cultureblocs-string/blob/main/lexicons/CHANGELOG.md">changelog</a>. The latest, 1.1.0, adds <a href="#sources">sources</a>.</p>
+  <p class="narrow"><b>The files.</b> The schema files are the versioned package, served as they are in the source repository: <a href="/lexicons/com/cultureblocs/bead.json"><code>/lexicons/com/cultureblocs/bead.json</code></a> and so on. <a href="/lexicons/index.json"><code>/lexicons/index.json</code></a> lists them all, and <a href="/lexicons/manifest.json"><code>/lexicons/manifest.json</code></a> gives the version and each file's hash. Until 11 December 2026 they were served one level flatter (<code>/lexicons/bead.json</code>). Those addresses still work: each copy says where the file moved, and carries a <code>Link: rel="successor-version"</code> header. Please update any link to them. To use the schemas in code, pin a release instead (see the <a href="https://github.com/geocontrol/cultureblocs-string/tree/main/lexicons">package README</a>).</p>
   <p class="meetup-meta">resolve it yourself: <code>_lexicon.cultureblocs.com</code>
   → <code>did:plc:l3726um33xesakwqhjkkpoet</code> → e.g.
   <code>at://cultureblocs.com/com.atproto.lexicon.schema/com.cultureblocs.bead</code></p>

@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
-"""Generate lexicons.html from the JSON lexicon documents in ./lexicons.
+"""Generate lexicons.html, and the moved-address copies, from ./lexicons.
 
-The reference page is built from the actual schema files — the same ones the
-String validates against — so the docs cannot drift from the truth. Re-run
-after copying lexicons/ (flat: com/cultureblocs/ only, plus VERSION) from
-the cultureblocs-string repo's lexicons package:
+lexicons/ is the cultureblocs-string lexicons package, pinned in
+lexicons.lock and written by scripts/sync_lexicons.py, so the page is built
+from the same files the String validates against. To upgrade: change `ref`
+and `version` in lexicons.lock, then
 
+    python scripts/sync_lexicons.py
     python build.py
+
+Until 11 Dec 2026 the files were served flat (/lexicons/bead.json). Those
+addresses still answer, via rewrites in vercel.json, with copies written
+here to lexicons-moved/: the current schema, plus a top-level description
+saying where it now lives.
 """
 import html
 import json
+import shutil
 from pathlib import Path
+
+PKG = Path("lexicons")
+OURS = PKG / "com/cultureblocs"
+MOVED = Path("lexicons-moved")
+SITE = "https://cultureblocs.com"
 
 ORDER = ["com.cultureblocs.bead", "com.cultureblocs.annotation",
          "com.cultureblocs.strand", "com.cultureblocs.creative.profile",
@@ -87,12 +99,13 @@ def render_lexicon(doc: dict) -> str:
 
 def main() -> None:
     docs = {}
-    for f in Path("lexicons").rglob("*.json"):
+    for f in PKG.rglob("*.json"):
         doc = json.loads(f.read_text())
-        docs[doc["id"]] = doc
+        if isinstance(doc, dict) and "id" in doc and "defs" in doc:   # not manifest.json or index.json
+            docs[doc["id"]] = doc
     body = "\n".join(render_lexicon(docs[k]) for k in ORDER if k in docs)
-
-    version = Path("lexicons/VERSION").read_text().strip() if Path("lexicons/VERSION").exists() else "unversioned"
+    version = json.loads((PKG / "manifest.json").read_text())["version"]
+    write_moved()
     page = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -136,6 +149,7 @@ def main() -> None:
     <li><code>defs#workRef</code>, replaced by <code>defs#ref</code>.</li>
   </ul>
   <p class="narrow">Every change is in the <a href="https://github.com/geocontrol/cultureblocs-string/blob/main/lexicons/CHANGELOG.md">changelog</a>. The latest, 1.1.0, adds <a href="#sources">sources</a>.</p>
+  <p class="narrow"><b>The files.</b> The schema files are the versioned package, served as they are in the source repository: <a href="/lexicons/com/cultureblocs/bead.json"><code>/lexicons/com/cultureblocs/bead.json</code></a> and so on. <a href="/lexicons/index.json"><code>/lexicons/index.json</code></a> lists them all, and <a href="/lexicons/manifest.json"><code>/lexicons/manifest.json</code></a> gives the version and each file's hash. Until 11 December 2026 they were served one level flatter (<code>/lexicons/bead.json</code>). Those addresses still work: each copy says where the file moved, and carries a <code>Link: rel="successor-version"</code> header. Please update any link to them. To use the schemas in code, pin a release instead (see the <a href="https://github.com/geocontrol/cultureblocs-string/tree/main/lexicons">package README</a>).</p>
   <p class="meetup-meta">resolve it yourself: <code>_lexicon.cultureblocs.com</code>
   → <code>did:plc:l3726um33xesakwqhjkkpoet</code> → e.g.
   <code>at://cultureblocs.com/com.atproto.lexicon.schema/com.cultureblocs.bead</code></p>
@@ -256,6 +270,29 @@ def main() -> None:
 """
     Path("lexicons.html").write_text(page)
     print(f"lexicons.html written ({len(docs)} lexicons)")
+
+
+def write_moved() -> int:
+    """The old flat addresses: each com.cultureblocs file at its pre-move path
+    under lexicons-moved/, with a top-level description (a standard Lexicon
+    field, so the copy stays a valid lexicon) pointing at the new address."""
+    if MOVED.exists():
+        shutil.rmtree(MOVED)
+    n = 0
+    for f in sorted(OURS.rglob("*.json")):
+        rel = f.relative_to(OURS).as_posix()
+        doc = json.loads(f.read_text())
+        note = (f"MOVED: this address ({SITE}/lexicons/{rel}) is kept so old links work. "
+                f"The file now lives at {SITE}/lexicons/com/cultureblocs/{rel}, in the "
+                f"versioned package; see {SITE}/lexicons.html. Please update your link.")
+        moved = {"lexicon": doc["lexicon"], "id": doc["id"],
+                 "description": note + (" " + doc["description"] if doc.get("description") else ""),
+                 **{k: v for k, v in doc.items() if k not in ("lexicon", "id", "description")}}
+        out = MOVED / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(moved, indent=2, ensure_ascii=False) + "\n")
+        n += 1
+    return n
 
 
 if __name__ == "__main__":

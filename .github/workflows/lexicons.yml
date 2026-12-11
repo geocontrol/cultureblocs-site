@@ -1,0 +1,28 @@
+name: lexicons
+
+# lexicons/ must be exactly the cultureblocs-string package pinned in
+# lexicons.lock, and the page and old-address copies built from it.
+# Fix drift with `python scripts/sync_lexicons.py && python build.py`.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: lexicons/ matches the pinned package
+        run: python scripts/sync_lexicons.py --check
+      - name: lexicons.html and lexicons-moved/ are rebuilt from it
+        run: |
+          python build.py
+          git add -N lexicons-moved
+          git diff --exit-code -- lexicons.html lexicons-moved || { echo "Run python build.py and commit the result"; exit 1; }
