@@ -3,7 +3,8 @@
 
 The reference page is built from the actual schema files — the same ones the
 String validates against — so the docs cannot drift from the truth. Re-run
-after syncing lexicons/ from the cultureblocs-string repo:
+after copying lexicons/ (flat: com/cultureblocs/ only, plus VERSION) from
+the cultureblocs-string repo's lexicons package:
 
     python build.py
 """
@@ -91,6 +92,7 @@ def main() -> None:
         docs[doc["id"]] = doc
     body = "\n".join(render_lexicon(docs[k]) for k in ORDER if k in docs)
 
+    version = Path("lexicons/VERSION").read_text().strip() if Path("lexicons/VERSION").exists() else "unversioned"
     page = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -120,13 +122,20 @@ def main() -> None:
   citable. The same shapes describe a record on a device, in a String, or
   published to the network; privacy depends on where a record lives, not on its
   schema.</p>
-  <p class="narrow"><b>How these change.</b> Fields are added, not removed. A
-  shape that has been replaced stays published, so records written with it still
-  resolve: so far <code>venue.listing</code> (replaced by the shared calendar
-  event plus a line-up), <code>venue.profile</code> and <code>venue.lineup</code>
-  (replaced by <code>place.profile</code> and <code>place.lineup</code>, which
-  cover rehearsal rooms, studios, suppliers and shops as well as venues) and
-  <code>defs#workRef</code> (replaced by <code>defs#ref</code>). A written change policy is being prepared.</p>
+  <p class="narrow"><b>How these change.</b> This is version
+  <b>{version}</b> of the package. Versions follow semver, read for schemas:</p>
+  <ul class="narrow">
+    <li>a new optional field or record type is a minor version;</li>
+    <li>a change to descriptions only is a patch;</li>
+    <li>anything that would make an existing record invalid is never done to a published name: it gets a new name.</li>
+  </ul>
+  <p class="narrow">Fields are added, not removed. A shape that has been replaced stays published, so records written with it still resolve. So far:</p>
+  <ul class="narrow">
+    <li><code>venue.listing</code>, replaced by the shared calendar event plus a line-up;</li>
+    <li><code>venue.profile</code> and <code>venue.lineup</code>, replaced by <code>place.profile</code> and <code>place.lineup</code>, which cover rehearsal rooms, studios, suppliers and shops as well as venues;</li>
+    <li><code>defs#workRef</code>, replaced by <code>defs#ref</code>.</li>
+  </ul>
+  <p class="narrow">Every change is in the <a href="https://github.com/geocontrol/cultureblocs-string/blob/main/lexicons/CHANGELOG.md">changelog</a>. The latest, 1.1.0, adds <a href="#sources">sources</a>.</p>
   <p class="meetup-meta">resolve it yourself: <code>_lexicon.cultureblocs.com</code>
   → <code>did:plc:l3726um33xesakwqhjkkpoet</code> → e.g.
   <code>at://cultureblocs.com/com.atproto.lexicon.schema/com.cultureblocs.bead</code></p>
@@ -143,8 +152,8 @@ def main() -> None:
     <a href="#venue-profile">venue.profile</a> ·
     <a href="#venue-lineup">venue.lineup</a> ·
     <a href="#venue-listing">venue.listing</a><br>
-    <a href="#defs">shared defs</a> —
-    <a href="#defs">shared defs</a> —
+    <a href="#defs">shared defs</a> ·
+    <a href="#sources">sources</a> —
     fields marked <span class="req">✱</span> are required</p></div>
 {body}
   <section>
@@ -222,6 +231,14 @@ def main() -> None:
     interoperate with the
     <a href="https://github.com/lexicon-community">Lexicon Community</a> calendar
     work rather than fork it.</p>
+    <p id="sources"><b>Every fact can say where it came from.</b> Since 1.1.0, every current record type can carry <code>sources</code>: a short list of <code>defs#source</code> entries.</p>
+    <ul>
+      <li><b>Two roles.</b> A <code>source</code> is where the information originated: the venue's own website, a press release, a catalogue. A <code>via</code> is how it reached the author: a gallery's mailing list, a friend's post, an aggregator.</li>
+      <li><b>What it holds.</b> A source can point at a web page, or at another published record by strongRef, so a listing copied from someone else's bead credits it. It can also state the terms the information is under (an SPDX id such as <code>CC-BY-4.0</code>, or a link) and when it was read.</li>
+      <li><b>Why it matters.</b> Arts information goes stale and gets copied. A reader who can see that a time came from the organiser's announcement last Tuesday knows how far to trust it. A tool that gathers listings can show its working instead of asking to be believed.</li>
+      <li><b>People stay private.</b> A person is named as a source only by an account they chose to make public (a DID). "Via a friend" stays on the author's own String, and the publishing strip removes it on the way out.</li>
+      <li><b>It's optional.</b> A record without sources is not deficient.</li>
+    </ul>
     <p><b>Beyond AT Protocol.</b> Today these records live in AT Protocol
     accounts. Publishing the same records as linked data on an ordinary website,
     over ActivityPub, or in Solid pods is being looked into. Nothing ships
