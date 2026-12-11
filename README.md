@@ -13,7 +13,9 @@ CultureBlocs data. lexicons.html documents them, and lists
     index.html / apps.html / howto.html /
       meetup.html                          hand-written pages
     lexicons.html                          GENERATED — do not edit by hand
-    build.py + lexicons/*.json             regenerate: python build.py
+    build.py + lexicons/ (synced package)  regenerate: python build.py
+    lexicons.lock, scripts/sync_lexicons.py  pin and sync the lexicons package
+    lexicons-moved/                        GENERATED — old flat addresses, with a moved note
     cultureblocs-strands.js                the strand embed component
     meetup/strands.json                    (future) published meetup strands
     wall/                                  one actor's published cultureblocs, newest
@@ -116,13 +118,17 @@ CultureBlocs data. lexicons.html documents them, and lists
 
 Deploy: push to GitHub, import into Vercel as a plain static project (no
 framework, no build step needed — lexicons.html is committed). To update
-schema docs: copy lexicons/com/cultureblocs/* from cultureblocs-string into
-lexicons/ (same tree, one level flatter), run build.py, commit:
+schema docs: lexicons/ is the cultureblocs-string lexicons package, pinned
+in lexicons.lock and never edited here. Change `ref` and `version` in the lock
+to the new `lexicons-vX.Y.Z` tag (read its CHANGELOG), then:
 
-    for f in $(cd ../cultureblocs-string && find lexicons/com/cultureblocs -name '*.json'); do
-      cp "../cultureblocs-string/$f" "lexicons/${f#lexicons/com/cultureblocs/}"
-    done
-    python build.py
+    python scripts/sync_lexicons.py    # writes lexicons/, checked against its manifest
+    python build.py                     # lexicons.html, and lexicons-moved/
+
+CI runs `sync_lexicons.py --check` (.github/workflows/lexicons.yml).
+`lexicons-moved/` serves the pre-11-Dec-2026 flat addresses
+(`/lexicons/bead.json`) through rewrites in vercel.json, each with a note
+on where the file moved; it is generated, so don't edit it.
 
 The nav lives in several places — index.html, apps.html, experiments.html,
 howto.html, meetup.html, privacy.html, went/index.html, build.py's page template,

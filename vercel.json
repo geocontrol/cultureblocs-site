@@ -332,6 +332,49 @@
           "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https: data: blob:; connect-src 'self' https:; form-action 'self'; base-uri 'self'; frame-ancestors 'none'"
         }
       ]
+    },
+    {
+      "source": "/lexicons/:name(annotation|bead|defs|offer|strand).json",
+      "headers": [
+        {
+          "key": "link",
+          "value": "</lexicons/com/cultureblocs/:name.json>; rel=\"successor-version\""
+        },
+        {
+          "key": "content-type",
+          "value": "application/json"
+        },
+        {
+          "key": "access-control-allow-origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/lexicons/:dir(creative|place|venue)/:name.json",
+      "headers": [
+        {
+          "key": "link",
+          "value": "</lexicons/com/cultureblocs/:dir/:name.json>; rel=\"successor-version\""
+        },
+        {
+          "key": "content-type",
+          "value": "application/json"
+        },
+        {
+          "key": "access-control-allow-origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/lexicons/(.*)",
+      "headers": [
+        {
+          "key": "access-control-allow-origin",
+          "value": "*"
+        }
+      ]
     }
   ],
   "redirects": [
@@ -532,6 +575,14 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/lexicons/:name(annotation|bead|defs|offer|strand).json",
+      "destination": "/lexicons-moved/:name.json"
+    },
+    {
+      "source": "/lexicons/:dir(creative|place|venue)/:name.json",
+      "destination": "/lexicons-moved/:dir/:name.json"
+    },
     {
       "source": "/ns/creativeid",
       "has": [
